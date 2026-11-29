@@ -52,7 +52,7 @@ const html = (s) => `<!doctype html><meta charset="utf-8">
 import * as maplibregl from '/lp/vendor/maplibre-gl-6.19.0/maplibre-gl.mjs';
 const TOKEN = ${JSON.stringify(TOKEN)};
 maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
-const map = new maplibregl.Map({ container: 'm', style: 'https://api.mapx.at/v1/styles/${s.id}',
+const map = new maplibregl.Map({ container: 'm', style: 'https://static.mapx.at/v1/styles/${s.id}',
   center: ${JSON.stringify(s.center)}, zoom: ${s.zoom}, bearing: ${s.bearing || 0}, pitch: ${s.pitch || 0}, maxPitch: 85,
   attributionControl: false, interactive: false, fadeDuration: 0,
   transformRequest: (url) => ({ url: /^https:\\/\\/([\\w-]+\\.)?mapx\\.at\\//.test(url) ? url + (url.includes('?') ? '&' : '?') + 'access_token=' + TOKEN : url }) });

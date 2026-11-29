@@ -113,7 +113,7 @@ maplibregl.addProtocol('pmtiles', new Protocol().tile);
 
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://api.mapx.at/v1/styles/light',
+  style: 'https://static.mapx.at/v1/styles/light',
   // %s
   transformRequest: (url) => ({ url: /^https:\/\/([\w-]+\.)?mapx\.at\//.test(url)
     ? url + (url.includes('?') ? '&' : '?') + 'access_token=' + TOKEN : url }),

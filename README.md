@@ -6,7 +6,7 @@
 
 GitHub Pages (`CNAME` = mapx.at). `index.html` ist die Landing (Hugo, Quelle `site/`).
 Die frühere Viewer-Seite (zuletzt `legacy-viewer.html`) und die Stil-Dateien `style.json`, `styles/`, `tools/build_style.py`
-sind seit 20.11.2026 entfernt: Karte unter https://map.mapx.at, Stile nur über die API (`https://api.mapx.at/v1/styles/<id>`,
+sind seit 20.11.2026 entfernt: Karte unter https://map.mapx.at, Stile nur über static.mapx.at (`https://static.mapx.at/v1/styles/<id>`,
 mit Token; Generator in mapx-at/vector-tiles, `viewer/tools/`).
 
 ## Neue Landing (seit 07.11.2026)

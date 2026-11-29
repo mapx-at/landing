@@ -37,7 +37,7 @@ Eine Karte mit dem Stil `outdoors` (Höhenlinien, Schummerung, Wege) in MapLibre
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://api.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
+  style: "https://static.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
   center: [12.694, 47.074], zoom: 12,
 });
 ```
@@ -47,7 +47,7 @@ Das Orthofoto (Luftbild) mit dem Stil `satellite`. Der Stil `satellite-streets` 
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://api.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
+  style: "https://static.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
   center: [15.3294, 48.2272], zoom: 16,
 });
 ```
@@ -55,7 +55,7 @@ const map = new maplibregl.Map({
 Die Beschreibung eines Tilesets per curl:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/tiles/streets.json" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://tiles.mapx.at/v1/tiles/streets.json" | jq
 ```
 
 ## Woher die Daten kommen
