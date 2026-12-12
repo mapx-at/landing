@@ -21,6 +21,9 @@ disableHugoGeneratorInject = true
   unsafe = true
 
 [params]
+  # Basis der API für die Live-Beispiele (API v2: <apiBase>/<gebiet>/v1/…). Zum Testen vor der Umschaltung beim Bauen überschreiben:
+  # HUGO_PARAMS_APIBASE=https://apiv2.mapx.at (der Token gilt trotzdem nur für die Herkunft https://mapx.at).
+  apiBase = "https://api.mapx.at"
   # Öffentlicher Token (mx_pk_…, nur lesend, Herkunft auf https://mapx.at beschränkt) für die Live-Beispiele der Themenseiten.
   # Einzige Stelle für den Token. Derzeit der Doku-Token (Repo-Variable MAPX_PUBLIC_TOKEN_DOCS in mapx-at/vector-tiles), der auch https://mapx.at erlaubt.
   demoToken = "mx_pk_326d4d36_c5941c3a9cbe62fbabb39eda2ecbf061dc1d74b504c3f4eaeab7d96dab23ea94"

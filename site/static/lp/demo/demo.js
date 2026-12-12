@@ -9,7 +9,7 @@
 // - Requests: c.api(path, {key}) bricht den vorigen Request mit demselben key ab (AbortController), 429 wird einmal nach Retry-After
 //   wiederholt; jeder Request landet im Aufklapper „Code ansehen“ (curl mit YOUR_TOKEN). c.debounce(fn, ms) mit mindestens 300 ms.
 // - Budget je Demo-Start: höchstens BUDGET.tiles Kacheln und BUDGET.requests API-Requests bis zur ersten Nutzer-Interaktion (Warnung in der Konsole).
-// - Rasterkacheln laufen über einen Puffer (Token-Bucket TILE_RATE/TILE_BURST), weil /v1/styles/*/tiles/* in der Gateway-Zone
+// - Rasterkacheln laufen über einen Puffer (Token-Bucket TILE_RATE/TILE_BURST), weil /images/v1/{style}/tiles/… in der Gateway-Zone
 //   „static“ liegt (5/s je IP, burst 60); 429 auf Kacheln wird nach Retry-After still nachgeladen.
 // - Tempo (Handy-QA 23.11.2026): Startansicht direkt setzen, Flüge höchstens 0,7 s, Animationen höchstens 0,8 s.
   // - Animation: c.drawLine, c.pulse, c.countUp, c.typeText; bei prefers-reduced-motion sofort im Endzustand.
@@ -20,11 +20,13 @@
   const de = (document.documentElement.lang || 'de').startsWith('de');
   const t = (d, e) => (de ? d : e);
   const TOKEN = root.dataset.token || '';
-  const API = 'https://api.mapx.at/v1';
+  // API v2: je Gebiet https://api.mapx.at/<gebiet>/v1/… Die Basis kommt aus params.apiBase (hugo.toml, data-api am Abschnitt),
+  // zum Testen vor der Umschaltung: HUGO_PARAMS_APIBASE=https://apiv2.mapx.at
+  const API = (root.dataset.api || 'https://api.mapx.at').replace(/\/+$/, '');
   const LEAFLET = '/lp/vendor/leaflet-1.9.4/';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
-  // Limits des Gateways je Client-IP (infra-ansible roles/docker_stack/defaults/main.yml, mapx_gw_zones), Stand 22.11.2026
+  // Limits des Gateways je Client-IP (Limitklassen der Plattform, mapx-at/platform gateway/README.md), Stand 13.12.2026
   const LIMITS = { tiles: 100, search: 10, route: 5, heavyPerMin: 30, elevation: 10, static: 5, weather: 20 }; // je Sekunde, heavy je Minute
   const TILE_RATE = 4, TILE_BURST = 40; // unter static 5/s, burst 60 – auch bei schnellem Stilwechsel kein 429
   const BUDGET = { tiles: 30, requests: 5 };
@@ -208,7 +210,7 @@
         return img;
       },
     });
-    const layer = new Buffered(`${API}/styles/${style}/tiles/512/{z}/{x}/{y}{r}.webp?access_token=${encodeURIComponent(TOKEN)}`, { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 21, keepBuffer: 1, /* {r} = @2x bei devicePixelRatio > 1; WebP statt PNG: @2x-Kachel ~65 KB statt ~1,1 MB (Handy-Netz) */ attribution: ATTR[style] || ATTR.streets });
+    const layer = new Buffered(`${API}/images/v1/${style}/tiles/{z}/{x}/{y}.webp?${L.Browser.retina ? 'scale=2&' : ''}access_token=${encodeURIComponent(TOKEN)}`, { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 21, keepBuffer: 1, /* 512-px-Kacheln (Standard der Route), scale=2 bei devicePixelRatio > 1; WebP statt PNG: @2x-Kachel ~65 KB statt ~1,1 MB (Handy-Netz) */ attribution: ATTR[style] || ATTR.streets });
     layer.on('tileunload', (e) => e.tile._mxAbort?.abort());
     layer.once('load', () => frame.classList.remove('mx-demo-loading'));
     return layer;
@@ -348,7 +350,7 @@
     io.observe(frame);
   }
   // Verbindung zu api.mapx.at erst beim Antippen des Knopfs aufbauen (vor dem Klick keine Anfrage dorthin), spart den TLS-Aufbau
-  start.addEventListener('pointerdown', () => { prefetch().catch(() => {}); document.head.append(el('link', { rel: 'preconnect', href: 'https://api.mapx.at', crossOrigin: 'anonymous' })); }, { once: true });
+  start.addEventListener('pointerdown', () => { prefetch().catch(() => {}); document.head.append(el('link', { rel: 'preconnect', href: new URL(API).origin, crossOrigin: 'anonymous' })); }, { once: true });
   start.addEventListener('click', async () => {
     start.disabled = true; start.hidden = true; frame.classList.add('mx-demo-loading', 'mx-demo-run');
     if (!/^mx_pk_/.test(TOKEN)) { frame.classList.remove('mx-demo-loading'); say(t('Für dieses Beispiel ist noch kein öffentlicher Token hinterlegt.', 'No public token has been set for this example yet.'), true); return; }

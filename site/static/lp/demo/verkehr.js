@@ -1,4 +1,4 @@
-// Verkehr: die aktiven Meldungen im Kartenausschnitt (/v1/traffic/incidents), Sperren rot; neu geladen erst nach dem Verschieben.
+// Verkehr: die aktiven Meldungen im Kartenausschnitt (/traffic/v1/incidents), Sperren rot; neu geladen erst nach dem Verschieben.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
   const map = c.makeMap([48.15, 16.3], 11, 'streets'); // Wien und Umgebung
@@ -27,7 +27,7 @@ window.mxDemo = (c) => {
     const p = f.properties; current = f;
     const box = c.result({});
     const txt = el('p', { className: 'mx-inc-text', textContent: body(p) });
-    box.append(el('p', { className: 'mx-inc-head' }, badge(p), el('span', { className: 'mx-inc-until', textContent: until(p.end) })),
+    box.append(el('p', { className: 'mx-inc-head' }, badge(p), el('span', { className: 'mx-inc-until', textContent: until(p.end_at) })),
       el('p', { className: 'mx-demo-res-title', textContent: road(p) }), txt);
     requestAnimationFrame(() => {
       if (txt.scrollHeight <= txt.clientHeight + 2) return;
@@ -47,11 +47,11 @@ window.mxDemo = (c) => {
   async function load() {
     const b = map.getBounds(), n = ++seq;
     try {
-      const fc = await c.api(`/traffic/incidents?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(4)).join(',')}&active=true&limit=50`, { key: 'inc' });
+      const fc = await c.api(`/traffic/v1/incidents?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(4)).join(',')}&active=true&limit=50`, { key: 'inc' });
       if (n !== seq) return;
       layer.clearLayers().addData(fc);
       list.replaceChildren(...fc.features.slice(0, 6).map((f) => {
-        const p = f.properties, bt = el('button', { type: 'button' }, badge(p), el('span', { className: 'mx-inc-road', textContent: road(p) }), el('span', { className: 'mx-inc-until', textContent: until(p.end) }));
+        const p = f.properties, bt = el('button', { type: 'button' }, badge(p), el('span', { className: 'mx-inc-road', textContent: road(p) }), el('span', { className: 'mx-inc-until', textContent: until(p.end_at) }));
         bt._f = f; bt.addEventListener('click', () => { show(f); });
         return el('li', {}, bt);
       }));

@@ -1,4 +1,4 @@
-// Geocoding: Vorschläge beim Tippen (/v1/searchbox/suggest), Lage nach der Auswahl (/v1/searchbox/retrieve). Ein Sitzungs-Token je Suche.
+// Geocoding: Vorschläge beim Tippen (/search/v1/suggest), Lage nach der Auswahl (/search/v1/retrieve/{id}).
 // Antwort: GeoJSON-FeatureCollection, je Treffer `id` und `properties.name` / `properties.place_formatted`.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
@@ -7,14 +7,14 @@ window.mxDemo = (c) => {
   input.setAttribute('aria-label', t('Adresse oder Ort suchen', 'Search for an address or place'));
   const list = el('ul', { className: 'mx-demo-list' });
   c.panel.append(el('div', { className: 'mx-demo-search' }, input, list));
-  let marker, session = crypto.randomUUID(), seq = 0;
+  let marker, seq = 0;
   input.addEventListener('input', c.debounce(suggest, 300)); // nicht bei jedem Tastendruck
   async function suggest() {
     const q = input.value.trim(), n = ++seq;
     if (q.length < 3) { list.replaceChildren(); return; }
     const m = map.getCenter();
     try {
-      const { features } = await c.api(`/searchbox/suggest?q=${encodeURIComponent(q)}&session_token=${session}&proximity=${m.lng.toFixed(4)},${m.lat.toFixed(4)}&limit=5`, { key: 'suggest' });
+      const { features } = await c.api(`/search/v1/suggest?q=${encodeURIComponent(q)}&proximity=${m.lng.toFixed(4)},${m.lat.toFixed(4)}&limit=5`, { key: 'suggest' });
       const suggestions = features.map((f) => ({ id: f.id, name: f.properties.name, place_formatted: f.properties.place_formatted }));
       if (n !== seq) return;
       list.replaceChildren(...suggestions.map((s) => {
@@ -28,7 +28,7 @@ window.mxDemo = (c) => {
   }
   async function pick(s) {
     try {
-      const f = (await c.api(`/searchbox/retrieve/${encodeURIComponent(s.id)}?session_token=${session}`)).features[0];
+      const f = (await c.api(`/search/v1/retrieve/${encodeURIComponent(s.id)}`)).features[0];
       const [lng, lat] = f.geometry.coordinates;
       marker?.remove();
       marker = c.dot([lat, lng], '#2346d8').addTo(map).bindTooltip(c.text(s.name), { permanent: true, direction: 'top', offset: [0, -8] });
@@ -39,7 +39,6 @@ window.mxDemo = (c) => {
       c.result({ title: s.name, rows: [[t('Ort', 'Place'), s.place_formatted || '–'], [t('Koordinaten', 'Coordinates'), `lng ${lng.toFixed(5)} · lat ${lat.toFixed(5)}`]] });
       c.say('');
     } catch (e) { c.fail(e); }
-    session = crypto.randomUUID(); // die Sitzung endet mit retrieve
   }
   // Startzustand: Beispielsuche schon ausgeführt, Vorschläge sichtbar
   input.value = t('Hauptplatz Melk', 'Hauptplatz Melk'); suggest();

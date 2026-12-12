@@ -1,6 +1,6 @@
-// ÖV: Abfahrtstafel laut Fahrplan (/v1/departures) als Bottom-Sheet in der Karte, Start Salzburg Hbf.
+// ÖV: Abfahrtstafel laut Fahrplan (/transit/v1/stops/{id}/departures) als Bottom-Sheet in der Karte, Start Salzburg Hbf.
 // Minuten zählen clientseitig herunter, abgefahrene Zeilen gleiten heraus, Nachladen höchstens einmal pro Minute.
-// Haltestellen im Ausschnitt (/v1/stops?bbox) als Punkte; ein Tipp darauf fliegt hin und wechselt die Tafel.
+// Haltestellen im Ausschnitt (/transit/v1/stops?bbox) als Punkte; ein Tipp darauf fliegt hin und wechselt die Tafel.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
   const HBF = { id: 'at:45:50002', name: 'Salzburg Hauptbahnhof', location: [13.045128, 47.813061] };
@@ -32,13 +32,13 @@ window.mxDemo = (c) => {
     box.append(title, list);
   }
   function row(d) {
-    const when = Date.parse(d.time);
+    const when = Date.parse(d.departure);
     const badge = el('span', { className: 'mx-dep-line', textContent: d.line.short_name || d.line.name });
     badge.style.background = color(d.line);
     const min = el('span', { className: 'mx-dep-min', textContent: label(when) });
     const li = el('li', {}, badge, el('span', { className: 'mx-dep-to', textContent: d.headsign || d.destination?.name || '' }), min);
-    li.title = d.time.slice(11, 16) + (d.platform ? t(` · Steig ${d.platform}`, ` · platform ${d.platform}`) : '');
-    return { when, li, min, key: d.trip_id + d.time };
+    li.title = d.departure.slice(11, 16) + (d.platform ? t(` · Steig ${d.platform}`, ` · platform ${d.platform}`) : '');
+    return { when, li, min, key: (d.line.trip_id || d.line.name + d.headsign) + d.departure };
   }
   async function load(s, { fly } = {}) {
     const n = ++seq;
@@ -50,7 +50,7 @@ window.mxDemo = (c) => {
     if (!rows.length) c.say(t(`${s.name}: lade Abfahrten …`, `${s.name}: loading departures …`));
     try {
       lastLoad = Date.now();
-      const { departures } = await c.api(`/departures?stop=${encodeURIComponent(s.id)}&limit=${LIMIT}`, { key: 'dep' });
+      const { departures } = await c.api(`/transit/v1/stops/${encodeURIComponent(s.id)}/departures?limit=${LIMIT}`, { key: 'dep' });
       if (n !== seq) return;
       const have = new Set(rows.map((r) => r.key));
       for (const d of departures) {
@@ -84,7 +84,7 @@ window.mxDemo = (c) => {
     const b = map.getBounds(), n = ++sseq;
     if (map.getZoom() < 14) { all.clearLayers(); return; }
     try {
-      const r = await c.api(`/stops?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(5)).join(',')}&limit=150`, { key: 'bbox' });
+      const r = await c.api(`/transit/v1/stops?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(5)).join(',')}&limit=150`, { key: 'bbox' });
       if (n !== sseq) return;
       all.clearLayers();
       for (const s of r.stops) {
@@ -102,7 +102,7 @@ window.mxDemo = (c) => {
   async function near(e) {
     const at = `${e.latlng.lng.toFixed(6)},${e.latlng.lat.toFixed(6)}`;
     try {
-      const s = (await c.api(`/stops?near=${at}&radius=300&limit=1`, { key: 'near' })).stops[0];
+      const s = (await c.api(`/transit/v1/stops?near=${at}&radius=300&limit=1`, { key: 'near' })).stops[0];
       if (!s) { c.say(t('Hier fährt nichts – tipp auf einen blauen Punkt.', 'Nothing runs here – tap a blue dot.')); return; }
       if (s.id !== stop.id) load(s, { fly: true });
     } catch (err) { c.fail(err); }

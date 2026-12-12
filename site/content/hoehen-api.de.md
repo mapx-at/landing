@@ -23,9 +23,9 @@ description: "Höhen-API für Österreich: Höhe für Punkte, Höhenprofil entla
 
 ## Was die Schnittstelle kann
 
-- `GET /v1/elevation`: Höhen für bis zu 512 Punkte (`points`) oder entlang eines Linienzugs (`path`, mit `samples`), wahlweise aus dem Geländemodell `dtm` oder dem Oberflächenmodell `dsm`.
-- `GET /v1/elevation/{lng},{lat}`: Gelände- und Oberflächenhöhe an einem Punkt.
-- `GET /v1/elevation/profile`: Höhenprofil mit Distanzen, Höhen, Anstieg, Abstieg, Minimum und Maximum.
+- `GET /elevation/v1/point`: Gelände- oder Oberflächenhöhe an einem Punkt (`model` `dtm`, `dsm` oder `both`).
+- `POST /elevation/v1/points`: Höhen für bis zu 512 Punkte in einem Aufruf, wahlweise aus dem Geländemodell `dtm` oder dem Oberflächenmodell `dsm`.
+- `GET /elevation/v1/profile`: Höhenprofil entlang einer Linie mit Distanzen, Höhen, Anstieg, Abstieg, Minimum und Maximum; lange Linien als `POST`.
 - Tileset `terrain-rgb`: das Geländemodell als Terrain-RGB-Kacheln für Schummerung und 3D-Gelände in MapLibre.
 - Tileset `dsm`: das Oberflächenmodell mit Gebäuden und Bewuchs im gleichen Format.
 - Tileset `contours`: Höhenlinien als Vektorkacheln, Zoom 10 bis 16, mit Abständen von 100 m bis 10 m je nach Zoomstufe.
@@ -37,18 +37,22 @@ Das Geländemodell ist der nackte Boden und eignet sich für Steigungen und Prof
 Die Höhe am Großglockner:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/elevation/12.694,47.074" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/elevation/v1/point?lng=12.694&lat=47.074" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/elevation?points=12.694,47.074;15.3294,48.2272&model=dtm", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/elevation/v1/points", {
+  method: "POST",
+  headers: { Authorization: "Bearer YOUR_TOKEN", "Content-Type": "application/json" },
+  body: JSON.stringify({ coordinates: [[12.694, 47.074], [15.3294, 48.2272]], model: "dtm" }),
+});
 const data = await res.json();
 ```
 
 Ein Höhenprofil entlang einer Linie:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/elevation/profile?coordinates=12.69,47.07;12.72,47.09&samples=20" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/elevation/v1/profile?coordinates=12.69,47.07;12.72,47.09&samples=20" | jq
 ```
 
 ## Woher die Daten kommen
@@ -57,7 +61,7 @@ Die Modelle stammen aus dem Laserscanning des Bundesamts für Eich- und Vermessu
 
 ## Einschränkungen
 
-- Nur Österreich. Außerhalb des Datengebiets ist der Höhenwert `null`.
+- Nur Österreich. Außerhalb des Datengebiets antwortet die Punktabfrage mit `404` (`outside-coverage`), in Listen und Profilen ist der Höhenwert dort `null`.
 - Der Datenstand ist der 15.09.2025. Spätere Veränderungen im Gelände sind nicht enthalten.
 - Die Höhen-API liegt in der Zone `elevation` mit 10 Anfragen pro Sekunde je Token.
 - Höhen von Brücken und Tunneln in Routen stammen nicht aus dem Geländemodell.

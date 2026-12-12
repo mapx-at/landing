@@ -23,34 +23,34 @@ description: "Transit API for Austria: journeys, stops and departure boards from
 
 ## What the API can do
 
-- `GET /v1/directions/transit/{coordinates}`: journeys from an origin to a destination, with walks on the road network and rides with line, stops and times. Set the time with `depart_at` or `arrive_by`.
-- `GET /v1/stops`: stops in a map extent (`bbox`) or around a point (`near`), with modes and lines.
-- `GET /v1/departures`: the next departures at a stop or at all stops around a coordinate.
-- `GET /v1/isochrone/transit/{coordinate}`: reachability on foot plus public transport as an isochrone. With `access=bike` or `access=car` the way to the first stop is Bike & Ride or Park & Ride.
+- `GET /transit/v1/journeys`: journeys from an origin (`from`) to a destination (`to`), with walks on the road network and rides with line, stops and times. Set the time with `depart_at` or `arrive_by`. The same query is available as `POST` with a JSON body.
+- `GET /transit/v1/stops`: stops in a map extent (`bbox`) or around a point (`near`), with modes and lines.
+- `GET /transit/v1/stops/{id}/departures`: the next departures of a stop. Each departure names the time (`departure`), the line (`line`, including the operator `operator` and the trip `trip_id`), the destination and the platform.
+- `POST /transit/v1/isochrone`: reachability on foot plus public transport as an isochrone. With `access` `bike` or `car` the way to the first stop is Bike & Ride or Park & Ride.
 
 ## Example
 
 Stops within 300 m:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/stops?near=16.3725,48.2085&radius=300&limit=5" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/transit/v1/stops?near=16.3725,48.2085&radius=300&limit=5" | jq
 ```
 
-The next departures around a point:
+The next departures of a stop. The `id` (here Wien Stephansplatz) comes from the stop search:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/departures?stop=16.3725,48.2085&limit=5&radius=300" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/transit/v1/stops/at:49:1320/departures?limit=5" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/departures?stop=16.3725,48.2085&limit=5&radius=300", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/transit/v1/stops/at:49:1320/departures?limit=5", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
 const data = await res.json();
 ```
 
 A journey from A to B (without `depart_at` the time is now):
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/directions/transit/16.3725,48.2085;16.4202,48.1855" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/transit/v1/journeys?from=16.3725,48.2085&to=16.4202,48.1855" | jq
 ```
 
 ## Where the data comes from
@@ -63,7 +63,7 @@ The timetable data comes from ÖBB-Personenverkehr AG (CC BY 4.0), the data sour
 - Outside the timetable period the API answers `422`.
 - The timetable data contains no information on carrying bikes on trains.
 - Austria only.
-- Journeys fall into the zone `route` with 5 requests per second, stops and departures into the zone `search` with 10 per second, isochrones into the zone `heavy` with 30 per minute.
+- Journeys and isochrones fall into the zone `route` with 5 requests per second, stops and departures into the zone `search` with 10 per second.
 - The source must be shown visibly: ÖBB-Personenverkehr AG (CC BY 4.0), data source Mobilitätsverbünde Österreich OG.
 
 ## Get started

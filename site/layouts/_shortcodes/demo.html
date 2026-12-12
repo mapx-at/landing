@@ -1,4 +1,4 @@
-{{- /* Interaktives Produktbeispiel. Vor dem Klick nur Vorschaubild + Knopf, keine Anfrage an api.mapx.at. Texte: data/demos.yaml, Token: params.demoToken.
+{{- /* Interaktives Produktbeispiel. Vor dem Klick nur Vorschaubild + Knopf, keine Anfrage an api.mapx.at. Texte: data/demos.yaml, Token: params.demoToken, API-Basis: params.apiBase.
      Gerüst (Paket 1, 22.11.2026): Kartenrahmen .mx-demo-frame (4:3, ab 768 px 16:9) mit Overlay-Slots oben (Steuer-Chips) und unten (Ergebnis-Karte),
      darunter .mx-demo-below (Zusatzinhalte der Demo) und der Code-Aufklapper mit dem zuletzt gesendeten Request. Logik: /lp/demo/demo.js */ -}}
 {{- $id := .Get "id" -}}
@@ -7,7 +7,7 @@
 {{- $x := index $d (cond $en "en" "de") -}}
 {{- $file := cond (eq $id "hoehe") "hoehen" $id -}}
 {{- $docs := printf "https://docs.mapx.at%s/examples/%s/" (cond $en "" "/de") $d.docs -}}
-<section class="mx-demo" data-demo="{{ $file }}" data-token="{{ site.Params.demoToken }}" data-leaflet="{{ if eq $d.leaflet false }}false{{ else }}true{{ end }}" aria-labelledby="mx-demo-h">
+<section class="mx-demo" data-demo="{{ $file }}" data-token="{{ site.Params.demoToken }}" data-api="{{ site.Params.apiBase }}" data-leaflet="{{ if eq $d.leaflet false }}false{{ else }}true{{ end }}" aria-labelledby="mx-demo-h">
   <h2 id="mx-demo-h">{{ $x.h }}</h2>
   <p class="mx-demo-p">{{ $x.p }}</p>
   <div class="mx-demo-frame">

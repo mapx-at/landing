@@ -23,9 +23,9 @@ description: "Elevation API for Austria: height for points, elevation profile al
 
 ## What the API can do
 
-- `GET /v1/elevation`: heights for up to 512 points (`points`) or along a polyline (`path`, with `samples`), from the terrain model `dtm` or the surface model `dsm`.
-- `GET /v1/elevation/{lng},{lat}`: terrain and surface height at one point.
-- `GET /v1/elevation/profile`: elevation profile with distances, heights, ascent, descent, minimum and maximum.
+- `GET /elevation/v1/point`: terrain or surface height at one point (`model` `dtm`, `dsm` or `both`).
+- `POST /elevation/v1/points`: heights for up to 512 points in one call, from the terrain model `dtm` or the surface model `dsm`.
+- `GET /elevation/v1/profile`: elevation profile along a line with distances, heights, ascent, descent, minimum and maximum; long lines as `POST`.
 - Tileset `terrain-rgb`: the terrain model as Terrain-RGB tiles for hillshade and 3D terrain in MapLibre.
 - Tileset `dsm`: the surface model with buildings and vegetation in the same format.
 - Tileset `contours`: contour lines as vector tiles, zoom 10 to 16, with intervals from 100 m to 10 m depending on the zoom level.
@@ -37,18 +37,22 @@ The terrain model is bare ground and suits gradients and profiles. The surface m
 The height at the Grossglockner:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/elevation/12.694,47.074" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/elevation/v1/point?lng=12.694&lat=47.074" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/elevation?points=12.694,47.074;15.3294,48.2272&model=dtm", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/elevation/v1/points", {
+  method: "POST",
+  headers: { Authorization: "Bearer YOUR_TOKEN", "Content-Type": "application/json" },
+  body: JSON.stringify({ coordinates: [[12.694, 47.074], [15.3294, 48.2272]], model: "dtm" }),
+});
 const data = await res.json();
 ```
 
 An elevation profile along a line:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/elevation/profile?coordinates=12.69,47.07;12.72,47.09&samples=20" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/elevation/v1/profile?coordinates=12.69,47.07;12.72,47.09&samples=20" | jq
 ```
 
 ## Where the data comes from
@@ -57,7 +61,7 @@ The models come from the laser scanning of the Federal Office of Metrology and S
 
 ## Limitations
 
-- Austria only. Outside the data area the height value is `null`.
+- Austria only. Outside the data area the point query answers `404` (`outside-coverage`), in lists and profiles the height value there is `null`.
 - The data is as of 15.09.2025. Later changes in the terrain are not included.
 - The elevation API falls into the zone `elevation` with 10 requests per second per token.
 - Heights of bridges and tunnels in routes do not come from the terrain model.

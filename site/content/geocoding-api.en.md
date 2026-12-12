@@ -23,36 +23,36 @@ description: "Geocoding API for Austria: address search, reverse geocoding, addr
 
 ## What the API can do
 
-- `GET /v1/geocode`: forward geocoding of addresses, streets, places, postcodes and districts. Road kilometers such as `A1 km 41` can be searched as well.
-- `GET /v1/reverse`: reverse geocoding, the nearest address, street or place to a point.
-- `POST /v1/geocode/batch`: up to 1000 requests in one call.
-- `GET /v1/searchbox/suggest` and `/v1/searchbox/retrieve/{id}`: suggestions while typing and details of the chosen result.
-- `GET /v1/autofill/suggest` and `/v1/autofill/retrieve/{id}`: address autofill with separate fields for street, house number, postcode and place.
-- `GET /v1/address/validate`: address validation with the status `match`, `corrected`, `ambiguous` or `not_found`.
+- `GET /search/v1/geocode`: forward geocoding of addresses, streets, places, postcodes and districts. Road kilometers such as `A1 km 41` can be searched as well.
+- `GET /search/v1/reverse`: reverse geocoding, the nearest address, street or place to a point.
+- `POST /search/v1/geocode/batch`: up to 1000 requests in one call. Up to 25 are answered at once, larger batches run as a job (with a secret token).
+- `GET /search/v1/suggest` and `GET /search/v1/retrieve/{id}`: suggestions while typing and details of the chosen result.
+- Address autofill: `GET /search/v1/suggest` with `types=address`; `retrieve` returns separate values for street, house number, postcode and place in the field `address`.
+- `GET /search/v1/address/validate`: address validation with the status `match`, `corrected`, `ambiguous` or `not_found`.
 
 ## Example
 
 Turn an address into coordinates:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/geocode?q=Herrengasse%2013%20Wien&limit=3&types=address" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/search/v1/geocode?q=Herrengasse%2013%20Wien&limit=3&types=address" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/geocode?q=Herrengasse%2013%20Wien&limit=3&types=address", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/search/v1/geocode?q=Herrengasse%2013%20Wien&limit=3&types=address", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
 const data = await res.json();
 ```
 
 The nearest address to a point (coordinates are always `lng,lat`):
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/reverse?lng=16.3725&lat=48.2085&limit=1&types=address" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/search/v1/reverse?lng=16.3725&lat=48.2085&limit=1&types=address" | jq
 ```
 
 Validate an address:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/address/validate?q=Herrengasse%2013,%201010%20Wien" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/search/v1/address/validate?q=Herrengasse%2013,%201010%20Wien" | jq
 ```
 
 ## Where the data comes from

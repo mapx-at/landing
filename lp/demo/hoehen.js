@@ -1,4 +1,4 @@
-// Höhen: Linie in den Hohen Tauern, /v1/elevation/profile liefert Höhen (BEV ALS-DTM 1 m) samt Koordinaten je Stützpunkt.
+// Höhen: Linie in den Hohen Tauern, /elevation/v1/profile liefert Höhen (BEV ALS-DTM 1 m) samt Koordinaten je Stützpunkt.
 // Scharfes Canvas (devicePixelRatio, Containerbreite), Flächenprofil, Gipfel/Tal, Kennzahl-Chips; Scrubbing koppelt Profil und Karte.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
@@ -96,7 +96,7 @@ window.mxDemo = (c) => {
     if (pts.length < 2) { prof = null; at = -1; draw(); c.say(t('Mindestens zwei Punkte antippen.', 'Tap at least two points.')); return; }
     try {
       const path = pts.map(([la, lo]) => `${lo.toFixed(5)},${la.toFixed(5)}`).join(';');
-      const f = await c.api(`/elevation/profile?coordinates=${path}&samples=120`, { key: 'profile' });
+      const f = await c.api(`/elevation/v1/profile?coordinates=${path}&samples=120`, { key: 'profile' });
       if (n !== seq) return;
       const { distances, elevations } = f.properties, co = f.geometry?.coordinates || [];
       const p = distances.map((d, i) => ({ d, h: elevations[i], ll: co[i] ? [co[i][1], co[i][0]] : null })).filter((q) => q.h != null && q.ll);

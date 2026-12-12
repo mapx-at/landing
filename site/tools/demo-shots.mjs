@@ -14,7 +14,7 @@ const SITE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKEN = /demoToken\s*=\s*"([^"]+)"/.exec(readFileSync(join(SITE, 'hugo.toml'), 'utf8'))[1];
 
 // Je Bild: maps = Karten (Stil, Mitte [lon, lat], Zoom, optional clip), run = Code in der Seite (Datenabruf + Overlay).
-// In run stehen zur Verfügung: c.map (erste Karte), c.maps, c.api(pfad) (JSON von api.mapx.at/v1), c.add(html),
+// In run stehen zur Verfügung: c.map (erste Karte), c.maps, c.api(pfad) (JSON von api.mapx.at, Pfad /<gebiet>/v1/…), c.add(html),
 // c.pin(lnglat, art), c.line, c.label, c.ring, c.num(zahl, stellen), c.TOKEN, c.note(text) (für den Bericht).
 const items = [
   {
@@ -33,9 +33,9 @@ const items = [
     id: 'geocoding',
     maps: [{ style: 'streets', center: [14.2858, 48.3059], zoom: 16.4 }],
     run: async (c) => {
-      const q = 'Hauptplatz 1, Li', s = 'shots' + Date.now();
-      const { suggestions } = await c.api(`/searchbox/suggest?q=${encodeURIComponent(q)}&session_token=${s}&proximity=14.2858,48.3059&limit=3&language=de`);
-      const hit = (await c.api(`/searchbox/retrieve/${encodeURIComponent(suggestions[0].mapbox_id)}?session_token=${s}`)).features[0];
+      const q = 'Hauptplatz 1, Li';
+      const suggestions = (await c.api(`/search/v1/suggest?q=${encodeURIComponent(q)}&proximity=14.2858,48.3059&limit=3`)).features.map((f) => ({ id: f.id, ...f.properties }));
+      const hit = (await c.api(`/search/v1/retrieve/${encodeURIComponent(suggestions[0].id)}`)).features[0];
       const ll = hit.geometry.coordinates;
       c.map.jumpTo({ center: ll, zoom: 16.6, padding: { top: 170, bottom: 0 } });
       c.pin(ll, 'pin');
@@ -51,7 +51,7 @@ const items = [
     maps: [{ style: 'streets', center: [15.48, 48.215], zoom: 10.6 }],
     run: async (c) => {
       const a = [15.3317, 48.2276], b = [15.6246, 48.2083]; // Stift Melk -> St. Pölten Hbf
-      const r = (await c.api(`/directions/driving/${a.join(',')};${b.join(',')}?geometries=geojson&overview=full&steps=false`)).routes[0];
+      const r = (await c.api(`/routing/v1/directions?profile=driving&from=${a.join(',')}&to=${b.join(',')}&overview=full`)).routes[0];
       c.line(r.geometry, '#0a64e8', 7);
       c.map.fitBounds(c.bbox(r.geometry.coordinates), { padding: { top: 110, bottom: 120, left: 110, right: 110 }, duration: 0 });
       c.pin(a, 'start'); c.pin(b, 'pin');
@@ -70,10 +70,10 @@ const items = [
       // echte Strecke aus der Routing-API: Großglockner-Hochalpenstraße, Heiligenblut -> Kaiser-Franz-Josefs-Höhe (Gletscherstraße).
       // Nicht über das Hochtor: dort führt die Straße durch einen Tunnel, das Geländemodell liefert darüber den Berg statt der Straße.
       const a = [12.8420, 47.0420], b = [12.7517, 47.0757];
-      const r = (await c.api(`/directions/driving/${a.join(',')};${b.join(',')}?geometries=geojson&overview=full&steps=false`)).routes[0];
+      const r = (await c.api(`/routing/v1/directions?profile=driving&from=${a.join(',')}&to=${b.join(',')}&overview=full`)).routes[0];
       const g = r.geometry.coordinates, step = Math.ceil(g.length / 150);
       const pts = g.filter((_, i) => i % step === 0 || i === g.length - 1).map((q) => q.map((v) => +v.toFixed(5)));
-      const p = await c.api(`/elevation/profile?coordinates=${pts.map((q) => q.join(',')).join(';')}&samples=160`);
+      const p = await c.api(`/elevation/v1/profile?coordinates=${pts.map((q) => q.join(',')).join(';')}&samples=160`);
       const { distances: d, elevations: e } = p.properties;
       c.line(r.geometry, '#0a64e8', 6);
       c.map.fitBounds(c.bbox(g), { padding: { top: 40, bottom: 175, left: 250, right: 250 }, duration: 0 });
@@ -96,13 +96,13 @@ const items = [
     id: 'oev',
     maps: [{ style: 'streets', center: [13.0451, 47.8131], zoom: 15.6 }],
     run: async (c) => {
-      const stop = (await c.api(`/stops?near=13.0457,47.8130&radius=300&limit=1`)).stops[0];
-      const { departures } = await c.api(`/departures?stop=${encodeURIComponent(stop.id)}&limit=40`);
+      const stop = (await c.api(`/transit/v1/stops?near=13.0457,47.8130&radius=300&limit=1`)).stops[0];
+      const { departures } = await c.api(`/transit/v1/stops/${encodeURIComponent(stop.id)}/departures?limit=40`);
       // je Linie nur einmal
       const seen = new Set(), rows = [];
       const rail = departures.find((x) => x.line.mode === 'rail'); if (rail) { seen.add(rail.line.short_name); rows.push(rail); }
       for (const x of departures) { const k = x.line.short_name || x.line.name; if (!seen.has(k)) { seen.add(k); rows.push(x); } if (rows.length === 3) break; }
-      rows.sort((x, y) => Date.parse(x.scheduled) - Date.parse(y.scheduled));
+      rows.sort((x, y) => Date.parse(x.departure) - Date.parse(y.departure));
       c.map.jumpTo({ center: stop.location, zoom: 15.8, padding: { top: 215, bottom: 0 } });
       c.pin(stop.location, 'stop');
       await c.hideNear([stop.location], 34, [[[180, 10], [620, 215]]]);
@@ -119,7 +119,7 @@ const items = [
     maps: [{ style: 'traffic-day', center: [16.352, 48.2], zoom: 12.6 }],
     run: async (c) => {
       const b = c.map.getBounds();
-      const fc = await c.api(`/traffic/incidents?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(4)).join(',')}&active=true&limit=50`);
+      const fc = await c.api(`/traffic/v1/incidents?bbox=${[b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((v) => v.toFixed(4)).join(',')}&active=true&limit=50`);
       fc.features.forEach((f) => { f.properties.col = f.properties.closed ? '#d92d20' : '#f08c00'; });
       c.map.addSource('inc', { type: 'geojson', data: fc });
       c.map.addLayer({ id: 'inc-c', type: 'line', source: 'inc', paint: { 'line-color': '#fff', 'line-width': 11, 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
@@ -142,17 +142,19 @@ const items = [
     maps: [],
     run: async (c) => {
       const a = [15.3317, 48.2276]; // Stift Melk
-      const r = (await c.api(`/directions/walking/15.3285,48.2322;${a.join(',')}?geometries=geojson&overview=full&steps=false`)).routes[0];
+      const r = (await c.api(`/routing/v1/directions?profile=walking&from=15.3285,48.2322&to=${a.join(',')}&overview=full`)).routes[0];
       const cs = r.geometry.coordinates.filter((_, i, l) => i % Math.ceil(l.length / 60) === 0 || i === l.length - 1).map((q) => q.map((v) => +v.toFixed(5)));
       const gj = { type: 'Feature', geometry: { type: 'LineString', coordinates: cs }, properties: { stroke: '#0a64e8', 'stroke-width': 5 } };
-      const path = `/v1/static/streets/${encodeURIComponent(`geojson(${JSON.stringify(gj)}),pin-l+0a64e8(${a.join(',')})`)}/auto/600x300@2x.webp`;
-      const res = await fetch('https://api.mapx.at' + path, { headers: { Authorization: 'Bearer ' + c.TOKEN } });
+      // POST /images/v1/{style}: GeoJSON-Overlays im Körper, ohne center/bbox passt sich der Ausschnitt den Overlays an
+      const pinF = { type: 'Feature', geometry: { type: 'Point', coordinates: a }, properties: { 'marker-color': '#0a64e8', 'marker-size': 'large' } };
+      const res = await fetch('https://api.mapx.at/images/v1/streets', { method: 'POST', headers: { Authorization: 'Bearer ' + c.TOKEN, 'Content-Type': 'application/json', Accept: 'image/webp' },
+        body: JSON.stringify({ width: 600, height: 300, scale: 2, overlays: { type: 'FeatureCollection', features: [gj, pinF] } }) });
       if (!res.ok) throw new Error('static: HTTP ' + res.status);
       const blob = await res.blob();
-      c.note(`/v1/static/streets/geojson(Fußweg Bahnhof -> Stift Melk, ${cs.length} Punkte),pin-l/auto/600x300@2x.webp: ${Math.round(blob.size / 1024)} KB`);
+      c.note(`POST /images/v1/streets (Fußweg Bahnhof -> Stift Melk, ${cs.length} Punkte, Pin, 600x300, scale 2, WebP): ${Math.round(blob.size / 1024)} KB`);
       document.body.classList.add('desk');
-      c.add(`<div class="photo"><img src="${URL.createObjectURL(blob)}"><div class="tag">600×300@2x.webp</div></div>
-        <div class="url"><span>GET</span> /v1/static/streets/pin-l…/auto/600x300@2x.webp</div>`);
+      c.add(`<div class="photo"><img src="${URL.createObjectURL(blob)}"><div class="tag">600×300, scale=2</div></div>
+        <div class="url"><span>GET</span> /images/v1/streets?width=600&amp;height=300&amp;scale=2&amp;overlay=pin-l…</div>`);
       await document.querySelector('.photo img').decode();
     },
   },
@@ -160,15 +162,15 @@ const items = [
     id: 'wetter',
     maps: [{ style: 'light', center: [13.33, 47.62], zoom: 6.15 }],
     run: async (c) => {
-      const tj = await c.api('/weather/tiles/temperature.json');
-      const times = tj['mapx:time'].times, now = Date.now(), T = (t) => Date.parse(t.replace(/Z$/, ':00Z'));
+      const tj = await c.api('/weather/v1/tiles/temperature');
+      const times = tj['mapx:time'].times, now = Date.now(), T = (t) => Date.parse(t);
       const ts = times.reduce((best, t) => Math.abs(T(t) - now) < Math.abs(T(best) - now) ? t : best, times[0]);
-      c.map.addSource('wx', { type: 'raster', tileSize: 512, maxzoom: 12, tiles: [`https://api.mapx.at/v1/weather/tiles/temperature/${ts}/{z}/{x}/{y}.png?access_token=${encodeURIComponent(c.TOKEN)}`] });
+      c.map.addSource('wx', { type: 'raster', tileSize: 512, maxzoom: 12, tiles: [tj['mapx:time'].template.replace('{time}', ts) + '&access_token=' + encodeURIComponent(c.TOKEN)] });
       const first = c.map.getStyle().layers.find((l) => l.type === 'symbol' || /boundary|admin/.test(l.id))?.id;
       c.map.addLayer({ id: 'wx', type: 'raster', source: 'wx', paint: { 'raster-opacity': 0.85, 'raster-resampling': 'linear' } }, first);
       const st = [];
       for (const [name, lon, lat] of [['Wien', 16.3738, 48.2082], ['Innsbruck', 11.3933, 47.2692]]) {
-        const f = (await c.api(`/weather/current?lng=${lon}&lat=${lat}&limit=1`)).features[0];
+        const f = (await c.api(`/weather/v1/current?lng=${lon}&lat=${lat}&limit=1`)).features[0];
         st.push(`${name} ${f.properties.temperature_c} °C (${f.properties.name}, ${f.properties.time})`);
         await c.hideNear([f.geometry.coordinates], 36, [[[180, 310], [620, 400]]]);
         c.label(f.geometry.coordinates, `${name} <b>${c.num(f.properties.temperature_c, 1)} °C</b>`, 'up', true);
@@ -240,10 +242,10 @@ ${s.maps.map((m, i) => `<div class="m" id="m${i}" style="${m.clip ? 'clip-path:'
 <script src="/lp/vendor/pmtiles-4.5.0/pmtiles.js"></script>
 <script type="module">
 import * as maplibregl from '/lp/vendor/maplibre-gl-6.19.0/maplibre-gl.mjs';
-const TOKEN = ${JSON.stringify(TOKEN)}, API = 'https://api.mapx.at/v1';
+const TOKEN = ${JSON.stringify(TOKEN)}, API = 'https://api.mapx.at', STYLES = 'https://tiles.mapx.at/v1/styles/';
 maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile);
 const specs = ${JSON.stringify(s.maps)};
-const maps = specs.map((m, i) => new maplibregl.Map({ container: 'm' + i, style: API + '/styles/' + m.style,
+const maps = specs.map((m, i) => new maplibregl.Map({ container: 'm' + i, style: STYLES + m.style,
   center: m.center, zoom: m.zoom, bearing: m.bearing || 0, pitch: m.pitch || 0, maxPitch: 85,
   attributionControl: false, interactive: false, fadeDuration: 0,
   transformRequest: (url) => ({ url: /^https:\\/\\/([\\w-]+\\.)?mapx\\.at\\//.test(url) && !url.includes('access_token=') ? url + (url.includes('?') ? '&' : '?') + 'access_token=' + TOKEN : url }) }));

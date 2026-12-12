@@ -23,11 +23,11 @@ description: "Verkehrs-API für Österreich: Verkehrsmeldungen, Baustellen, Sper
 
 ## Was die Schnittstelle kann
 
-- `GET /v1/traffic/incidents`: Meldungen, filterbar nach Kartenausschnitt (`bbox`), Straße (`road`, `road_class`), Art (`type`, zum Beispiel `construction` oder `road_closure`), Zeitfenster und geplant oder ungeplant. Baustellen auf Autobahnen und Schnellstraßen tragen Fahrstreifen-Details.
-- `POST /v1/traffic/incidents`: dieselbe Abfrage mit JSON-Body, etwa für lange Routen. Die Meldungen entlang einer Route sind nach der Position auf der Route sortiert.
-- `GET /v1/traffic/sign-limits`: Tempolimits auf Wechselverkehrszeichen der Autobahnen in einem Kartenausschnitt.
-- `GET /v1/traffic/signs`: aktueller Zustand von Anzeigen mit Position.
-- `/v1/traffic/tiles.json`: Verkehrsebene als Vektorkacheln für die Karte. Die Stile `traffic-day` und `traffic-night` zeigen sie fertig.
+- `GET /traffic/v1/incidents`: Meldungen, filterbar nach Kartenausschnitt (`bbox`), Straße (`road`, `road_class`), Art (`type`, zum Beispiel `construction` oder `road_closure`), Zeitfenster und geplant oder ungeplant. Baustellen auf Autobahnen und Schnellstraßen tragen Fahrstreifen-Details. Beginn, Ende und letzte Änderung stehen in `start_at`, `end_at` und `updated_at`; ohne `limit` kommen 50 Meldungen je Seite, weiter geht es mit `cursor`.
+- `POST /traffic/v1/incidents`: dieselbe Abfrage mit JSON-Body, etwa für lange Routen. Die Meldungen entlang einer Route sind nach der Position auf der Route sortiert.
+- `GET /traffic/v1/sign-limits`: Tempolimits auf Wechselverkehrszeichen der Autobahnen in einem Kartenausschnitt.
+- `GET /traffic/v1/signs`: aktueller Zustand von Anzeigen mit Position.
+- `GET /traffic/v1/tiles`: TileJSON der Verkehrsebene als Vektorkacheln für die Karte. Die Stile `traffic-day` und `traffic-night` zeigen sie fertig.
 - Routing mit dem Profil `driving-traffic` umfährt verbindliche Totalsperren.
 
 ## Beispiel
@@ -35,18 +35,18 @@ description: "Verkehrs-API für Österreich: Verkehrsmeldungen, Baustellen, Sper
 Aktive Meldungen im Raum Wien:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/traffic/incidents?bbox=16.0,48.0,16.8,48.5&limit=5" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/traffic/v1/incidents?bbox=16.0,48.0,16.8,48.5&limit=5" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/traffic/incidents?bbox=16.0,48.0,16.8,48.5&limit=5", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/traffic/v1/incidents?bbox=16.0,48.0,16.8,48.5&limit=5", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
 const data = await res.json();
 ```
 
 Tempolimits auf Autobahnanzeigen im selben Ausschnitt:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/traffic/sign-limits?bbox=16.0,48.0,16.8,48.5" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/traffic/v1/sign-limits?bbox=16.0,48.0,16.8,48.5" | jq
 ```
 
 ## Woher die Daten kommen
@@ -55,12 +55,12 @@ Die Meldungen stammen von der ASFINAG und EVIS.AT (CC BY 4.0), das Straßennetz 
 
 ## Einschränkungen
 
-- Es gibt keinen flächendeckenden Verkehrszustand. `flow` zeigt nur Tempolimits auf Wechselverkehrszeichen unterhalb der freien Geschwindigkeit, keine gemessene Verkehrslage.
+- Es gibt keinen flächendeckenden Verkehrszustand. Die Ebene `sign_limits` der Verkehrskacheln zeigt nur Tempolimits auf Wechselverkehrszeichen unterhalb der freien Geschwindigkeit, keine gemessene Verkehrslage.
 - Von rund 5300 Anzeigen hat nur ein kleiner Teil (etwa 40) eine Position in der Quelle, deshalb zeigt `signs` nur diese.
-- Gesetzliche Tempolimits des Straßennetzes liefert `GET /v1/speedlimits` aus der GIP.at.
+- Gesetzliche Tempolimits des Straßennetzes liefert `GET /routing/v1/speed-limits` aus der GIP.at.
 - Nur Österreich.
 - Meldungen und Anzeigen liegen in der Zone `search` mit 10 Anfragen pro Sekunde je Token, die Verkehrskacheln in der Zone `static` mit 5 pro Sekunde.
-- Die Quelle muss sichtbar genannt werden: ASFINAG / EVIS.AT, CC BY 4.0, Straßennetz GIP.at. Mit `GET /v1/traffic/status` prüfst du, ob die Daten aktuell sind.
+- Die Quelle muss sichtbar genannt werden: ASFINAG / EVIS.AT, CC BY 4.0, Straßennetz GIP.at. Mit `GET /traffic/v1/status` prüfst du, ob die Daten aktuell sind.
 
 ## Loslegen
 

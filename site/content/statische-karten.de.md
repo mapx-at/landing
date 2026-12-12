@@ -23,30 +23,30 @@ description: "Statische Karten für Österreich als PNG oder WebP mit Pins, Pfad
 
 ## Was die Schnittstelle kann
 
-- `GET /v1/static/{style}/{view}/{size}`: Kartenbild ohne Overlay. `view` ist `lng,lat,zoom[,bearing]`, `size` ist Breite mal Höhe, zum Beispiel `600x400`, mit optionalem `@2x` und Endung `.png` oder `.webp`.
-- `GET /v1/static/{style}/{overlay}/{view}/{size}`: Kartenbild mit Overlays. Pins (`pin-s+ff0000(lng,lat)`), Pfade (kodierte Polyline) und GeoJSON mit einfachen Stilangaben, bis zu 50 Overlays.
-- Mit `auto` statt der Ansicht passt sich der Ausschnitt den Overlays an.
-- Stile: `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `satellite` (Orthofoto), `satellite-streets` und `outdoors` (Höhenlinien mit Schummerung).
+- `GET /images/v1/{style}`: Kartenbild. Den Ausschnitt legst du mit `center=lng,lat` und `zoom` oder mit `bbox` fest, die Größe mit `width` und `height`, dazu `bearing` und `scale=2` für doppelte Auflösung. Das Format richtet sich nach dem `Accept`-Header: PNG, WebP oder JPEG.
+- Overlays im Parameter `overlay`: Pins (`pin-s+ff0000(lng,lat)`) und Pfade (kodierte Polyline), bis zu 50 Stück. GeoJSON mit einfachen Stilangaben nimmt `POST /images/v1/{style}` im JSON-Körper.
+- Ohne `center` und `bbox` passt sich der Ausschnitt den Overlays an.
+- Stile: `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `light`, `dark`, `satellite` (Orthofoto), `satellite-streets`, `outdoors` (Höhenlinien mit Schummerung) und `outdoors-winter`. Die Liste liefert `GET /images/v1/styles`.
 
 ## Beispiel
 
 Luftbild von Wien als Bild:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/static/satellite/16.3725,48.2085,15/600x400" -o result.png
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/images/v1/satellite?center=16.3725,48.2085&zoom=15&width=600&height=400" -o result.png
 ```
 
 Straßenkarte mit einem roten Pin:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/static/streets/pin-s%2Bff0000(16.3725,48.2085)/16.3725,48.2085,14/600x400" -o result.png
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/images/v1/streets?center=16.3725,48.2085&zoom=14&width=600&height=400&overlay=pin-s%2Bff0000(16.3725,48.2085)" -o result.png
 ```
 
 In einer HTML-Seite oder E-Mail steht der Token in der URL (`access_token`), weil Bilder keine Header senden. Dafür einen öffentlichen Token verwenden:
 
 ```html
 <img alt="Wiener Innenstadt" width="600" height="400"
-     src="https://api.mapx.at/v1/static/streets/16.3725,48.2085,14/600x400.png?access_token=YOUR_TOKEN">
+     src="https://api.mapx.at/images/v1/streets?center=16.3725,48.2085&amp;zoom=14&amp;width=600&amp;height=400&amp;access_token=YOUR_TOKEN">
 ```
 
 ## Woher die Daten kommen
@@ -56,9 +56,9 @@ Die Bilder werden aus denselben offenen Verwaltungsdaten gerendert wie die inter
 ## Einschränkungen
 
 - Nur Österreich.
-- Höchstens 1280 mal 1280 Pixel, mit `@2x` bis 2560 mal 2560. Die Neigung (Pitch) ist immer 0.
+- Höchstens 1280 mal 1280 Pixel, mit `scale=2` bis 2560 mal 2560. Die Neigung (Pitch) ist immer 0.
 - Zoomstufen: `satellite` von 5 bis 18, `outdoors` von 5 bis 16.
-- Bilder liegen in der Zone `heavy` mit 30 Anfragen pro Minute je Token. Bilder sind cachebar (`ETag`, `304`): speichere sie auf deiner Seite zwischen und fordere sie nicht bei jedem Seitenaufruf neu an.
+- Bilder liegen in der Zone `static` mit 5 Anfragen pro Sekunde. Bilder sind cachebar (`ETag`, `304`): speichere sie auf deiner Seite zwischen und fordere sie nicht bei jedem Seitenaufruf neu an.
 - Die Quelle muss neben dem Bild sichtbar stehen, zum Beispiel als Zeile `Quelle: mapx.at | BEV (CC BY 4.0)`. Den Text je Datensatz findest du in der [Doku zur Quellenangabe](https://docs.mapx.at/de/reference/attribution/).
 
 ## Loslegen

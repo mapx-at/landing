@@ -113,14 +113,14 @@ maplibregl.addProtocol('pmtiles', new Protocol().tile);
 
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://static.mapx.at/v1/styles/light',
+  style: 'https://tiles.mapx.at/v1/styles/light',
   // %s
   transformRequest: (url) => ({ url: /^https:\/\/([\w-]+\.)?mapx\.at\//.test(url)
     ? url + (url.includes('?') ? '&' : '?') + 'access_token=' + TOKEN : url }),
   center: [13.0455, 47.799],
   zoom: 14.2
 });` $h.dev.code_c1 $h.dev.code_c2 }}
-      {{- $code2 := printf "// %s\nconst r = await fetch(\n  'https://api.mapx.at/v1/elevation?points=12.694,47.074',\n  { headers: { Authorization: `Bearer ${TOKEN}` } }\n);\nconst { features } = await r.json();\nconsole.log(features[0].properties.elevation);" $h.dev.more_c }}
+      {{- $code2 := printf "// %s\nconst r = await fetch(\n  'https://api.mapx.at/elevation/v1/point?lng=12.694&lat=47.074',\n  { headers: { Authorization: `Bearer ${TOKEN}` } }\n);\nconst point = await r.json();\nconsole.log(point.properties.elevation);" $h.dev.more_c }}
       <section class="mx-hsec" aria-labelledby="entwickler">
         <div class="mx-hhead"><p class="mx-heye">{{ $h.dev.eye }}</p><h2 id="entwickler">{{ $h.dev.h2 }}</h2><p>{{ $h.dev.p }}</p></div>
         <div class="mx-hdev">

@@ -1,4 +1,4 @@
-// Statische Karten: Ort, Stil und Größe wählen, daraus entsteht die URL für /v1/static; das Bild wird erst auf Knopfdruck geladen.
+// Statische Karten: Ort, Stil und Größe wählen, daraus entsteht die URL für /images/v1/{style}; das Bild wird erst auf Knopfdruck geladen.
 window.mxDemo = (c) => {
   const { t, el } = c;
   const places = { melk: ['Melk', 15.3294, 48.2272, 15], innsbruck: ['Innsbruck', 11.3933, 47.2683, 14], hallstatt: ['Hallstatt', 13.6493, 47.5622, 15], graz: ['Graz', 15.4382, 47.0707, 15] };
@@ -13,18 +13,20 @@ window.mxDemo = (c) => {
   c.frame.before(el('pre', { className: 'mx-demo-url' }, code));
   function url() {
     const [, lng, lat, z] = places[place.value];
-    return `${c.API}/static/${style.value}/${encodeURIComponent(`pin-l+e11d48(${lng},${lat})`)}/${lng},${lat},${z}/${size.value}@2x.webp`;
+    const [w, h] = size.value.split('x');
+    // Format über Accept: ein <img> bekommt WebP, curl ohne Accept PNG
+    return `${c.API}/images/v1/${style.value}?center=${lng},${lat}&zoom=${z}&width=${w}&height=${h}&scale=2&overlay=${encodeURIComponent(`pin-l+e11d48(${lng},${lat})`)}`;
   }
-  function update() { code.textContent = url() + '?access_token=YOUR_TOKEN'; c.say(t('Die URL ist fertig. „Bild erzeugen“ lädt sie.', 'The URL is ready. “Create image” loads it.')); }
+  function update() { code.textContent = url() + '&access_token=YOUR_TOKEN'; c.say(t('Die URL ist fertig. „Bild erzeugen“ lädt sie.', 'The URL is ready. “Create image” loads it.')); }
   function render() {
     const u = url(), [w, h] = size.value.split('x');
     img.width = Number(w); img.height = Number(h); img.style.width = w + 'px'; img.style.aspectRatio = w + ' / ' + h; // unbeschnitten im echten Seitenverhältnis
     img.alt = t(`Kartenbild ${places[place.value][0]}, Stil ${style.label()}`, `Map image ${places[place.value][0]}, style ${style.label()}`);
     c.say(t('Lade das Bild …', 'Loading the image …'));
-    img.onload = () => { c.done(); c.say(t(`Fertig: ${w} × ${h} px, doppelte Auflösung (@2x). Quellen: BEV, GIP.at, CC BY 4.0`, `Done: ${w} × ${h} px, double resolution (@2x). Sources: BEV, GIP.at, CC BY 4.0`)); };
+    img.onload = () => { c.done(); c.say(t(`Fertig: ${w} × ${h} px, doppelte Auflösung (scale=2). Quellen: BEV, GIP.at, CC BY 4.0`, `Done: ${w} × ${h} px, double resolution (scale=2). Sources: BEV, GIP.at, CC BY 4.0`)); };
     img.onerror = async () => { c.done(); try { const r = await fetch(img.src); c.say(r.ok ? t('Das Bild ist nicht lesbar.', 'The image is not readable.') : c.errText(r.status), true); } catch (e) { c.fail(e); } };
     c.logReq(u, false);
-    img.src = u + '?access_token=' + encodeURIComponent(c.TOKEN); // Bilder senden keinen Header, der Token steht in der URL
+    img.src = u + '&access_token=' + encodeURIComponent(c.TOKEN); // Bilder senden keinen Header, der Token steht in der URL
     c.stage.replaceChildren(img);
   }
   update(); c.done();

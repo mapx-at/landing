@@ -1,4 +1,4 @@
-// Routing: /v1/directions für Auto, Rad und zu Fuß parallel (3 Requests, Zone route 5/s je IP), Umschalten blendet nur über.
+// Routing: GET /routing/v1/directions (Kurzform mit from/to) für Auto, Rad und zu Fuß parallel (3 Requests, Zone route 5/s je IP), Umschalten blendet nur über.
 // Start und Ziel sind ziehbare Pins; beim Ziehen wird nur das gewählte Profil debounced neu gerechnet, nach dem Loslassen alle drei.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
@@ -41,12 +41,16 @@ window.mxDemo = (c) => {
   const q = () => { const A = a.getLatLng(), B = b.getLatLng(); return `${A.lng.toFixed(5)},${A.lat.toFixed(5)};${B.lng.toFixed(5)},${B.lat.toFixed(5)}`; };
   async function calc(p, at) {
     try {
-      const r = (await c.api(`/directions/${p}/${at}?geometries=geojson&overview=full&steps=false`, { key: 'route-' + p })).routes[0];
+      const r = (await c.api(`/routing/v1/directions?profile=${p}&from=${at.split(';')[0]}&to=${at.split(';')[1]}&overview=full`, { key: 'route-' + p })).routes[0];
       if (at !== q()) return null;
       lines[p].clearLayers(); data[p] = r || 'none';
       if (r) lines[p].addData(r.geometry);
       return r;
-    } catch (e) { c.fail(e); return null; }
+    } catch (e) {
+      // 422 no-route: für dieses Profil gibt es keine Route (kein Fehler des Beispiels)
+      if (e?.status === 422) { if (at === q()) { lines[p].clearLayers(); data[p] = 'none'; } return null; }
+      c.fail(e); return null;
+    }
   }
   async function all(first) {
     const at = q();

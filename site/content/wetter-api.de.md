@@ -23,37 +23,37 @@ description: "Wetter-API für Österreich: Messwerte, Stundenvorhersage, Nieders
 
 ## Was die Schnittstelle kann
 
-- `GET /v1/weather/current`: Messwerte der nächsten Stationen im 10-Minuten-Raster (Temperatur, Feuchte, Wind, Böen, Niederschlag, Luftdruck).
-- `GET /v1/weather/forecast`: Stundenvorhersage für einen Punkt, bis zu 60 Stunden, auf Wunsch mit Unsicherheitsbereich.
-- `GET /v1/weather/nowcast/{lng},{lat}`: Niederschlags-Nowcast in 15-Minuten-Schritten für 3 Stunden, mit Beginn und Ende des Niederschlags in Minuten.
-- `GET /v1/weather/warnings`: aktuelle und kommende Warnungen von GeoSphere Austria bis 4 Tage voraus als GeoJSON, Stufen 1 (gelb) bis 3 (rot).
-- `GET /v1/air-quality/{lng},{lat}`: Luftqualitätsindex, Stickstoffdioxid, Ozon, PM10, PM2.5 und Saharastaub.
-- `GET /v1/climate/{lng},{lat}`: Sonnenpotenzial, Temperatur- und Niederschlagsnormale, Hitze- und Schneetage, Dürreindex.
-- `GET /v1/weather/tiles/{param}.json`: Wetterkacheln wie Temperatur, Niederschlag, Wind oder Radar-Nowcast für die Karte.
+- `GET /weather/v1/current`: Messwerte der nächsten Stationen im 10-Minuten-Raster (Temperatur, Feuchte, Wind, Böen, Niederschlag, Luftdruck).
+- `GET /weather/v1/forecast`: Stundenvorhersage für einen Punkt, bis zu 48 Stunden, auf Wunsch mit Unsicherheitsbereich.
+- `GET /weather/v1/nowcast`: Niederschlags-Nowcast in 15-Minuten-Schritten für 3 Stunden, mit Beginn und Ende des Niederschlags in Minuten.
+- `GET /weather/v1/warnings`: aktuelle und kommende Warnungen von GeoSphere Austria bis 4 Tage voraus als GeoJSON, Stufen 1 (gelb) bis 3 (rot).
+- `GET /weather/v1/air-quality`: Luftqualitätsindex, Stickstoffdioxid, Ozon, PM10, PM2.5 und Saharastaub.
+- `GET /climate/v1/point`: Sonnenpotenzial, Temperatur- und Niederschlagsnormale, Hitze- und Schneetage, Dürreindex.
+- `GET /weather/v1/tiles/{layer}`: TileJSON der Wetterkacheln wie Temperatur, Niederschlag, Wind oder Radar-Nowcast für die Karte.
 
 ## Beispiel
 
 Der Niederschlags-Nowcast für Wien:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/weather/nowcast/16.3725,48.2085" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/weather/v1/nowcast?lng=16.3725&lat=48.2085" | jq
 ```
 
 Die Stundenvorhersage für die nächsten 6 Stunden:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/weather/forecast?lng=16.3725&lat=48.2085&hours=6&ensemble=true" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/weather/v1/forecast?lng=16.3725&lat=48.2085&hours=6&ensemble=true" | jq
 ```
 
 ```js
-const res = await fetch("https://api.mapx.at/v1/weather/forecast?lng=16.3725&lat=48.2085&hours=6&ensemble=true", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
+const res = await fetch("https://api.mapx.at/weather/v1/forecast?lng=16.3725&lat=48.2085&hours=6&ensemble=true", { headers: { Authorization: "Bearer YOUR_TOKEN" } });
 const data = await res.json();
 ```
 
 Aktive Warnungen für ganz Österreich:
 
 ```bash
-curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/v1/weather/warnings?bbox=9.4,46.3,17.3,49.1&min_level=1" | jq
+curl -s -H "Authorization: Bearer YOUR_TOKEN" "https://api.mapx.at/weather/v1/warnings?bbox=9.4,46.3,17.3,49.1&min_level=1" | jq
 ```
 
 ## Woher die Daten kommen

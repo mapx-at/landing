@@ -23,10 +23,10 @@ description: "Maps API for Austria: vector tiles, ready-made map styles for MapL
 
 ## What the API can do
 
-- `GET /v1/styles` and `GET /v1/styles/{id}`: ready-made MapLibre styles `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `traffic-day`, `traffic-night`, `light`, `dark`, `satellite`, `satellite-streets`, `satellite-current`, `outdoors`, `outdoors-winter`, `relief`, `relief-contours`, `relief-light` and `relief-dark`, plus fonts and sprites.
-- `GET /v1/tiles` and `GET /v1/tiles/{tileset}.json`: list of tilesets and TileJSON.
+- `GET /v1/styles` and `GET /v1/styles/{id}` on `tiles.mapx.at`: ready-made MapLibre styles `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `traffic-day`, `traffic-night`, `light`, `dark`, `satellite`, `satellite-streets`, `satellite-current`, `outdoors`, `outdoors-winter`, `relief`, `relief-contours`, `relief-light` and `relief-dark`, plus fonts and sprites.
+- `GET /v1/tiles` and `GET /v1/tiles/{tileset}.json` on `tiles.mapx.at`: list of tilesets and TileJSON.
 - `GET /v1/tiles/{tileset}/{z}/{x}/{y}.{ext}`: tiles in the XYZ scheme.
-- `GET /v1/styles/{id}/tiles/{tilesize}/{z}/{x}/{y}`: rendered raster tiles of a style for clients without vector support.
+- `GET /images/v1/{style}/tiles/{z}/{x}/{y}.png` on `api.mapx.at`: rendered raster tiles of a style for clients without vector support (also `.webp` and `.jpg`). The TileJSON for them comes from `GET /images/v1/{style}/tiles`.
 - Tilesets: `streets` (basemap, zoom 0 to 16), `orthophoto` (aerial imagery, zoom 5 to 18, 20 cm), `contours`, `terrain-rgb` and `dsm`.
 - Access through style, TileJSON or `{z}/{x}/{y}`; whole tileset files are not offered for download.
 
@@ -37,7 +37,7 @@ A map with the `outdoors` style (contour lines, hillshade, trails) in MapLibre. 
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://static.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
+  style: "https://tiles.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
   center: [12.694, 47.074], zoom: 12,
 });
 ```
@@ -47,7 +47,7 @@ The orthophoto (aerial imagery) with the `satellite` style. The `satellite-stree
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://static.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
+  style: "https://tiles.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
   center: [15.3294, 48.2272], zoom: 16,
 });
 ```

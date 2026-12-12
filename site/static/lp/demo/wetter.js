@@ -1,4 +1,4 @@
-// Wetter: Temperatur oder Niederschlag als Rasterkacheln (/v1/weather/tiles), Stundenregler mit Abspielen; Doppelpuffer gegen Flackern.
+// Wetter: Temperatur oder Niederschlag als Rasterkacheln (TileJSON /weather/v1/tiles/{layer}, Kacheln nach dessen Vorlage mapx:time.template), Stundenregler mit Abspielen; Doppelpuffer gegen Flackern.
 window.mxDemo = (c) => {
   const { L, t, el } = c;
   const map = c.makeMap([47.6, 13.3], 7, 'streets');
@@ -6,10 +6,10 @@ window.mxDemo = (c) => {
   // Höchstens drei Ebenen im Speicher (aktuelle, vorige, nächste vorgeladen), damit Last und Requests klein bleiben.
   const ATTRW = t('Wetter: GeoSphere Austria, CC BY 4.0', 'Weather: GeoSphere Austria, CC BY 4.0');
   const OPA = 0.8, cache = new Map(); // key -> { layer, ready: Promise }
-  let current = null;
+  let current = null, tmpl = '';
   function get(key, ts) {
     if (cache.has(key)) return cache.get(key);
-    const layer = L.tileLayer(`${c.API}/weather/tiles/${param.value}/${ts}/{z}/{x}/{y}.png?access_token=${encodeURIComponent(c.TOKEN)}`,
+    const layer = L.tileLayer(tmpl.replace('{time}', ts) + (tmpl.includes('?') ? '&' : '?') + 'access_token=' + encodeURIComponent(c.TOKEN),
       { tileSize: 512, zoomOffset: -1, maxNativeZoom: 12, maxZoom: 21, opacity: 0, attribution: ATTRW, keepBuffer: 1, updateWhenZooming: false });
     const ready = new Promise((res) => { layer.once('load', res); setTimeout(res, 8000); });
     layer.addTo(map); const e = { layer, ready }; cache.set(key, e); return e;
@@ -55,7 +55,8 @@ window.mxDemo = (c) => {
   function stop() { playing = false; clearTimeout(ptimer); play.textContent = t('▶ Abspielen', '▶ Play'); play.setAttribute('aria-pressed', 'false'); }
   async function load() {
     try {
-      times = (await c.api(`/weather/tiles/${param.value}.json`, { key: 'times' }))['mapx:time'].times;
+      const mt = (await c.api(`/weather/v1/tiles/${param.value}`, { key: 'times' }))['mapx:time'];
+      times = mt.times; tmpl = mt.template; // Kachel-URL mit {time}, {z}, {x}, {y} und dem Modelllauf
       slider.max = String(times.length - 1); if (Number(slider.value) > times.length - 1) slider.value = '0';
       prune([]); current = null;
       await show();

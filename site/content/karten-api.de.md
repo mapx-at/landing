@@ -23,10 +23,10 @@ description: "Karten-API für Österreich: Vektorkacheln, fertige Kartenstile f�
 
 ## Was die Schnittstelle kann
 
-- `GET /v1/styles` und `GET /v1/styles/{id}`: fertige MapLibre-Stile `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `traffic-day`, `traffic-night`, `light`, `dark`, `satellite`, `satellite-streets`, `satellite-current`, `outdoors`, `outdoors-winter`, `relief`, `relief-contours`, `relief-light` und `relief-dark`, dazu Schriften und Sprites.
-- `GET /v1/tiles` und `GET /v1/tiles/{tileset}.json`: Liste der Tilesets und TileJSON.
+- `GET /v1/styles` und `GET /v1/styles/{id}` auf `tiles.mapx.at`: fertige MapLibre-Stile `streets`, `streets-dawn`, `streets-dusk`, `streets-night`, `traffic-day`, `traffic-night`, `light`, `dark`, `satellite`, `satellite-streets`, `satellite-current`, `outdoors`, `outdoors-winter`, `relief`, `relief-contours`, `relief-light` und `relief-dark`, dazu Schriften und Sprites.
+- `GET /v1/tiles` und `GET /v1/tiles/{tileset}.json` auf `tiles.mapx.at`: Liste der Tilesets und TileJSON.
 - `GET /v1/tiles/{tileset}/{z}/{x}/{y}.{ext}`: Kacheln im XYZ-Schema.
-- `GET /v1/styles/{id}/tiles/{tilesize}/{z}/{x}/{y}`: gerenderte Rasterkacheln eines Stils für Clients ohne Vektorunterstützung.
+- `GET /images/v1/{style}/tiles/{z}/{x}/{y}.png` auf `api.mapx.at`: gerenderte Rasterkacheln eines Stils für Clients ohne Vektorunterstützung (auch `.webp` und `.jpg`). Das TileJSON dazu liefert `GET /images/v1/{style}/tiles`.
 - Tilesets: `streets` (Basiskarte, Zoom 0 bis 16), `orthophoto` (Luftbild, Zoom 5 bis 18, 20 cm), `contours`, `terrain-rgb` und `dsm`.
 - Zugriff über Stil, TileJSON oder `{z}/{x}/{y}`; ganze Tileset-Dateien zum Herunterladen gibt es nicht.
 
@@ -37,7 +37,7 @@ Eine Karte mit dem Stil `outdoors` (Höhenlinien, Schummerung, Wege) in MapLibre
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://static.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
+  style: "https://tiles.mapx.at/v1/styles/outdoors?access_token=YOUR_TOKEN",
   center: [12.694, 47.074], zoom: 12,
 });
 ```
@@ -47,7 +47,7 @@ Das Orthofoto (Luftbild) mit dem Stil `satellite`. Der Stil `satellite-streets` 
 ```js
 const map = new maplibregl.Map({
   container: "map",
-  style: "https://static.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
+  style: "https://tiles.mapx.at/v1/styles/satellite?access_token=YOUR_TOKEN",
   center: [15.3294, 48.2272], zoom: 16,
 });
 ```

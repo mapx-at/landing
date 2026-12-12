@@ -6,7 +6,7 @@
 
 GitHub Pages (`CNAME` = mapx.at). `index.html` ist die Landing (Hugo, Quelle `site/`).
 Die frühere Viewer-Seite (zuletzt `legacy-viewer.html`) und die Stil-Dateien `style.json`, `styles/`, `tools/build_style.py`
-sind seit 20.11.2026 entfernt: Karte unter https://map.mapx.at, Stile nur über static.mapx.at (`https://static.mapx.at/v1/styles/<id>`,
+sind seit 20.11.2026 entfernt: Karte unter https://map.mapx.at, Stile nur über die API (`https://tiles.mapx.at/v1/styles/<id>`, seit der API v2; vorher static.mapx.at,
 mit Token; Generator in mapx-at/vector-tiles, `viewer/tools/`).
 
 ## Neue Landing (seit 07.11.2026)
@@ -16,6 +16,18 @@ mit Token; Generator in mapx-at/vector-tiles, `viewer/tools/`).
 Pages liefert weiter den Branch `main` aus. Das Build-Ergebnis (`index.html`, `lp/`) ist eingecheckt:
 nach Änderungen in `site/` `site/build.sh` ausführen (Hugo extended 0.169.0) und committen
 kann man mit `site/build.sh --check` prüfen (keine CI: das öffentliche Repo hat keinen Zugriff auf die self-hosted Runner).
+
+## API v2 (Branch `v2`, Dezember 2026)
+
+Beispiele und Texte nutzen die API v2: je Gebiet `https://api.mapx.at/<gebiet>/v1/…` (`search`, `routing`, `transit`, `traffic`,
+`elevation`, `weather`, `climate`, `images`), Stile und Vektorkacheln von `https://tiles.mapx.at/v1/…`. Die Basis der Live-Beispiele
+steht in `site/hugo.toml` (`params.apiBase`, im HTML als `data-api`). Vor der Umschaltung von `api.mapx.at` lässt sich die Seite
+gegen die Bau-Adresse bauen, als statisches Verzeichnis ohne Änderung am Repo:
+
+    cd site && HUGO_PARAMS_APIBASE=https://apiv2.mapx.at hugo --minify --cleanDestinationDir -d /tmp/landing-v2
+
+Der Beispiel-Token gilt nur für die Herkunft `https://mapx.at`; zum Testen das Verzeichnis unter dieser Herkunft ausliefern
+(z. B. Playwright `route('https://mapx.at/**')` auf das Verzeichnis). Der eingecheckte Build verwendet `https://api.mapx.at`.
 
 ## Zweisprachig und Konto-Links (seit 08.11.2026)
 
